@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BriefReady | Project Clarity Platform</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5fa;
+            margin: 0;
+            padding: 35px 18px;
+            color: #17233c;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .brand {
+            color: #244d80;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            font-size: 34px;
+            margin-bottom: 8px;
+            color: #18345b;
+        }
+
+        .tagline {
+            color: #64748b;
+        }
+
+        .panel {
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 18px rgba(30, 50, 80, 0.06);
+        }
+
+        h2 {
+            font-size: 21px;
+            margin-top: 0;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 155px;
+            padding: 15px;
+            margin: 13px 0;
+            border: 1px solid #ccd5e2;
+            border-radius: 9px;
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: 2px solid #8aadd8;
+            border-color: #244d80;
+        }
+
+        button {
+            background: #244d80;
+            color: white;
+            border: none;
+            padding: 13px 21px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #18345b;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .secondary {
+            background: #e8eef7;
+            color: #244d80;
+            margin-top: 12px;
+        }
+
+        .secondary:hover {
+            background: #dce6f3;
+        }
+
+        #result {
+            display: none;
+        }
+
+        .status {
+            color: #28734b;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .result-section {
+            background: #f7f9fc;
+            border: 1px solid #e1e7f0;
+            padding: 17px;
+            border-radius: 10px;
+            margin: 13px 0;
+        }
+
+        .result-section h3 {
+            color: #244d80;
+            font-size: 16px;
+            margin: 0 0 12px;
+        }
+
+        .result-section ul {
+            padding-left: 22px;
+            margin-bottom: 0;
+        }
+
+        .result-section li {
+            margin: 9px 0;
+            line-height: 1.5;
+        }
+
+        .check-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .check-item input {
+            margin-top: 4px;
+        }
+
+        .error {
+            color: #b42318;
+            background: #fff1f0;
+            padding: 14px;
+            border-radius: 8px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #8290a3;
+            font-size: 13px;
+            padding: 15px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 20px 12px;
+            }
+
+            .panel {
+                padding: 19px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div class="brand">BRIEFREADY</div>
+        <h1>Clarity Before Creativity.</h1>
+        <p class="tagline">
+            Transform unclear ideas into structured project briefs.
+        </p>
+    </div>
+
+    <div class="panel">
+
+        <h2>Start with your project idea</h2>
+
+        <p>
+            Describe what your client wants. BriefReady will
+            organise the requirements and identify missing details.
+        </p>
+
+        <label for="projectRequest">Your Project Request</label>
+
+        <textarea
+            id="projectRequest"
+            placeholder="Example: I need a website for my bakery. Customers should be able to view products, contact me and place orders..."
+        ></textarea>
+
+        <button id="analyzeButton" onclick="analyzeRequest()">
+            Analyse My Request
+        </button>
+
+    </div>
+
+    <div class="panel" id="result">
+
+        <div class="status" id="status"></div>
+
+        <div id="resultContent"></div>
+
+        <button class="secondary" onclick="copyBrief()">
+            Copy Project Brief
+        </button>
+
+    </div>
+
+    <div class="footer">
+        BriefReady | Project Clarity Platform
+    </div>
+
+</div>
+
+<script>
+
+let latestBrief = "";
+
+async function analyzeRequest() {
+
+    const input = document.getElementById("projectRequest").value;
+    const result = document.getElementById("result");
+    const status = document.getElementById("status");
+    const content = document.getElementById("resultContent");
+    const button = document.getElementById("analyzeButton");
+
+    if (!input.trim()) {
+        result.style.display = "block";
+        status.textContent = "";
+        content.textContent = "Please enter your project request first.";
+        return;
+    }
+
+    result.style.display = "block";
+    status.textContent = "Processing your request...";
+    content.textContent = "";
+    button.disabled = true;
+
+    try {
+
+        const response = await fetch("/analyze", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                project_request: input
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Analysis failed.");
+        }
+
+        status.textContent = data.message;
+
+        const sections = [
+            ["Confirmed Requirements", data.confirmed_requirements],
+            ["Ambiguous Requirements", data.ambiguous_requirements],
+            ["Missing Information", data.missing_information],
+            ["Clarification Questions", data.clarification_questions]
+        ];
+
+        content.replaceChildren();
+
+        let briefText = data.message + "\n\n";
+
+        sections.forEach(([heading, items]) => {
+
+            const section = document.createElement("div");
+            section.className = "result-section";
+
+            const title = document.createElement("h3");
+            title.textContent = heading;
+
+            section.appendChild(title);
+
+            const list = document.createElement("ul");
+
+            if (items && items.length > 0) {
+
+                items.forEach(item => {
+
+                    const li = document.createElement("li");
+                    li.textContent = item;
+                    list.appendChild(li);
+
+                    briefText += "- " + item + "\n";
+                });
+
+            } else {
+
+                const li = document.createElement("li");
+                li.textContent = "No items identified.";
+                list.appendChild(li);
+
+            }
+
+            section.appendChild(list);
+            content.appendChild(section);
+
+            briefText += "\n";
+        });
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Deliverables Checklist";
+
+        const checklist = document.createElement("div");
+        checklist.className = "result-section";
+        checklist.appendChild(heading);
+
+        const deliverables = data.deliverables_checklist || [];
+
+        deliverables.forEach(item => {
+
+            const label = document.createElement("label");
+            label.className = "check-item";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+
+            const text = document.createElement("span");
+            text.textContent = item;
+
+            label.appendChild(checkbox);
+            label.appendChild(text);
+            checklist.appendChild(label);
+
+            briefText += "- [ ] " + item + "\n";
+        });
+
+        content.appendChild(checklist);
+
+        latestBrief = briefText;
+
+    } catch (error) {
+
+        status.textContent = "Analysis could not be completed.";
+        content.textContent = error.message;
+        content.className = "error";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+}
+
+async function copyBrief() {
+
+    if (!latestBrief) {
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(latestBrief);
+        document.getElementById("status").textContent =
+            "Project brief copied successfully!";
+    } catch (error) {
+        document.getElementById("status").textContent =
+            "Copy failed. Please try again.";
+    }
+}
+
+</script>
+
+</body>
+</html>
